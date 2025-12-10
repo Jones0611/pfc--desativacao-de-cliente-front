@@ -40,10 +40,8 @@ const Clientes = () => {
 
   const buscarClientes = async (e) => {
     e.preventDefault();
-
     const termo = busca.trim();
     if (!termo) return carregarClientes();
-
     try {
       setCarregando(true);
       const { data } = await ClientesService.getByName(termo);
@@ -92,7 +90,6 @@ const Clientes = () => {
             <form className={styles.searchForm} onSubmit={buscarClientes}>
               <div className={styles.searchBox}>
                 <FiSearch className={styles.icon} size={18} />
-
                 <input
                   type="text"
                   placeholder="Digite o nome do cliente..."
@@ -100,7 +97,6 @@ const Clientes = () => {
                   onChange={(e) => setBusca(e.target.value)}
                 />
               </div>
-
               <button type="submit" disabled={carregando}>
                 {carregando ? "Buscando..." : "Buscar"}
               </button>
@@ -136,7 +132,7 @@ const Clientes = () => {
                 <span className={styles.cpf}>{cliente.cpfMasked}</span>
 
                 <span className={styles.status}>
-                  {cliente.active ? (
+                  {cliente.ativo ? (
                     <span className="badge bg-success">Ativo</span>
                   ) : (
                     <span className="badge bg-danger">Inativo</span>
@@ -160,11 +156,7 @@ const Clientes = () => {
           <h2>
             <FiUserPlus /> Novo Cliente
           </h2>
-
-          <ClienteForm
-            onSubmit={adicionarCliente}
-            onCancel={fecharFormulario}
-          />
+          <ClienteForm onSubmit={adicionarCliente} onCancel={fecharFormulario} />
         </div>
       )}
     </div>

@@ -78,11 +78,25 @@ button:hover {
 .deleteBtn {
   background-color: var(--danger);
 }
+
 .cancelBtn {
   background-color: #505050;
 }
 
-/* 🧱 Responsivo */
+.deactivateBtn {
+  background-color: #c0392b;
+}
+.deactivateBtn:hover {
+  background-color: #e74c3c;
+}
+
+.activateBtn {
+  background-color: #27ae60;
+}
+.activateBtn:hover {
+  background-color: #2ecc71;
+}
+
 @media (max-width: 600px) {
   .container {
     padding: 20px;

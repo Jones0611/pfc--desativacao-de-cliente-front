@@ -30,20 +30,23 @@ const ClienteDetalhe = () => {
     setMensagem(texto);
   };
 
+  // CARREGAR CLIENTE
   const carregarCliente = useCallback(async () => {
     try {
       const { data } = await ClientesService.getById(id);
       setCliente(data);
     } catch (e) {
       console.error(e);
-      exibirMensagem("error", "Erro ao carregar cliente: " + e.message);
+      exibirMensagem(
+        "error",
+        "Erro ao carregar cliente: " + (e.response?.data || e.message)
+      );
     } finally {
       setCarregando(false);
     }
   }, [id]);
 
   useEffect(() => {
-    setMensagem("");
     carregarCliente();
   }, [carregarCliente]);
 
@@ -51,11 +54,11 @@ const ClienteDetalhe = () => {
     try {
       await ClientesService.editar(id, dadosForm);
       await carregarCliente();
-
       setEditando(false);
       exibirMensagem("success", "Cliente atualizado com sucesso!");
     } catch (e) {
-      const msg = e.response?.data.error || "Erro ao salvar cliente";
+      const msg =
+        e.response?.data?.error || e.response?.data || "Erro ao salvar cliente";
       exibirMensagem("error", msg);
     }
   };
@@ -66,15 +69,77 @@ const ClienteDetalhe = () => {
     try {
       await ClientesService.excluir(id);
       exibirMensagem("success", "Cliente excluído com sucesso!");
-
       setTimeout(() => navigate("/clientes"), 1200);
     } catch (e) {
-      const msg = e.response?.data.error || "Erro ao excluir cliente";
+      const msg =
+        e.response?.data?.error ||
+        e.response?.data?.message ||
+        "Erro ao excluir cliente.";
+
+      exibirMensagem("error", msg);
+    }
+  };
+
+  const desativarCliente = async () => {
+    if (
+      !window.confirm(
+        "Desativar este cliente? Ele não poderá mais realizar locações."
+      )
+    )
+      return;
+
+    try {
+      await ClientesService.desativar(id);
+      exibirMensagem("success", "Cliente desativado com sucesso!");
+      await carregarCliente();
+    } catch (e) {
+      const msg =
+        e.response?.data?.message ||
+        e.response?.data?.error ||
+        "Erro ao desativar cliente.";
+
+      exibirMensagem("error", msg);
+    }
+  };
+
+  const ativarCliente = async () => {
+      if (
+      !window.confirm(
+        "Deseja reativar este cliente?"
+      )
+    )
+      return;
+    try {
+      await ClientesService.ativar(id);
+      exibirMensagem("success", "Cliente reativado com sucesso!");
+      await carregarCliente();
+    } catch (e) {
+      const msg =
+        e.response?.data?.message ||
+        e.response?.data?.error ||
+        "Erro ao reativar cliente.";
+
       exibirMensagem("error", msg);
     }
   };
 
   if (carregando) return <p>Carregando...</p>;
+
+  if (!cliente)
+    return (
+      <div className={styles.container}>
+        <MessageBox
+          type="error"
+          message="Cliente não encontrado ou erro ao carregar."
+        />
+        <button
+          className={styles.backBtn}
+          onClick={() => navigate("/clientes")}
+        >
+          <FaArrowLeft /> Voltar
+        </button>
+      </div>
+    );
 
   return (
     <div className={styles.container}>
@@ -82,6 +147,15 @@ const ClienteDetalhe = () => {
         <h1>
           <FaUserCircle /> {cliente?.nome}
         </h1>
+      </div>
+
+      {/* STATUS DO CLIENTE */}
+      <div
+        className={
+          cliente?.ativo ? styles.statusAtivo : styles.statusDesativado
+        }
+      >
+        {cliente?.ativo ? "ATIVO" : "DESATIVADO"}
       </div>
 
       <MessageBox type={tipoMensagem} message={mensagem} />
@@ -94,51 +168,33 @@ const ClienteDetalhe = () => {
       />
 
       <div className={styles.buttonGroup}>
-        {!editando ? (
+        {!editando && (
           <>
             <button className={styles.backBtn} onClick={() => navigate(-1)}>
               <FaArrowLeft /> Voltar
             </button>
 
-            {cliente.ativo ? (
+            {/* EDITAR SOMENTE SE ATIVO */}
+            {cliente?.ativo && (
               <button
                 className={styles.editBtn}
                 onClick={() => setEditando(true)}
               >
                 <FaEdit /> Editar
               </button>
-            ) : null}
+            )}
 
-            {cliente.ativo ? (
+            {/* ATIVAR / DESATIVAR */}
+            {cliente?.ativo ? (
               <button
-                className={`${styles.deactivateBtn}`}
-                onClick={async () => {
-                  if (!window.confirm("Desativar este cliente? Ele não poderá mais realizar locações.")) return;
-                  try {
-                    await ClientesService.desativar(id);
-                    exibirMensagem("success", "Cliente desativado com sucesso!");
-                    await carregarCliente();
-                  } catch {
-                    exibirMensagem("error", "Erro ao desativar cliente.");
-                  }
-                }}
+                className={styles.deactivateBtn}
+                onClick={desativarCliente}
               >
                 <FaTimesCircle /> Desativar
               </button>
             ) : (
-              <button
-                className={`${styles.activateBtn}`}
-                onClick={async () => {
-                  try {
-                    await ClientesService.ativar(id);
-                    exibirMensagem("success", "Cliente reativado com sucesso!");
-                    await carregarCliente();
-                  } catch {
-                    exibirMensagem("error", "Erro ao reativar cliente.");
-                  }
-                }}
-              >
-                <FaSave /> Reativar
+              <button className={styles.activateBtn} onClick={ativarCliente}>
+                <FaSave /> Ativar
               </button>
             )}
 
@@ -146,11 +202,10 @@ const ClienteDetalhe = () => {
               <FaTrashAlt /> Excluir
             </button>
           </>
-        ) : null}
+        )}
       </div>
     </div>
-  ); 
-
+  );
 };
 
 export default ClienteDetalhe;
